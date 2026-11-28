@@ -66,3 +66,148 @@ Fuentes: [RG 5614/2024](https://www.argentina.gob.ar/normativa/nacional/norma-40
 - [ ] **Ubicación de la leyenda de monotributo.** La norma no dice dónde va. Se imprime en un recuadro debajo de los totales, después del último ítem. `src/ArcaPdf/Rendering/InvoiceDocument.cs` (`ComposeContent`).
 - [ ] **`ILegend` es `internal`.** El plan no pide que quien usa la librería pueda agregar leyendas propias. Se puede hacer pública más adelante. `ILegend` también tiene `Placement` además de `AppliesTo` y `GetText`, para que el renderer sepa en qué zona va cada una. `src/ArcaPdf/Legends/ILegend.cs`.
 - [ ] **El sample `invoice-long.pdf` ahora es una A a un monotributista**, para que se vea la leyenda de la Ley 27.618 sin agregar otro PDF.
+
+## Etapa 5 — Prueba de punta a punta
+
+El modo `homologation` del sample está listo. Falta correrlo con un certificado real de homologación y escanear el QR. Ninguno de los tres ítems de la etapa en PLAN.md está marcado todavía, porque dependen de eso.
+
+**Cómo correrlo**
+
+```powershell
+$env:ARCAPDF_CERT_PATH = "C:\ruta\al\certificado-homologacion.pfx"
+$env:ARCAPDF_CERT_PASSWORD = "..."   # si el .pfx tiene contraseña
+$env:ARCAPDF_CUIT = "20123456789"    # el CUIT del certificado, sin guiones
+$env:ARCAPDF_POINT_OF_SALE = "1"     # opcional; un punto de venta web service de ese CUIT
+dotnet run --project samples/ArcaPdf.Sample -- homologation
+```
+
+Emite una Factura B de productos a consumidor final sin identificar, por $ 13.400 con IVA incluido. Escribe `output/invoice-homologation.pdf` y compara el QR de ArcaPdf con el que arma ElRoso.ARCA.
+
+**Decisiones y hallazgos**
+
+- [ ] **ElRoso.ARCA escribe `"moneda":"Pesos"` en el QR**, cuando la especificación de ARCA pide el código de moneda (`"PES"`). También escribe `13400.0` y `1.0`, que son números equivalentes. Lo encontré con una respuesta armada a mano; la comparación del modo `homologation` lo va a mostrar con una factura real. Si el escaneo confirma que ARCA espera `"PES"`, se puede avisar en un issue de ElRoso.ARCA, en línea con la idea del adaptador de "Publicación".
+- [ ] **El sample pasó a `net10.0` solo**, porque ElRoso.ARCA no soporta net8.0. La librería y los tests siguen en `net8.0;net10.0`. `samples/ArcaPdf.Sample/ArcaPdf.Sample.csproj`.
+- [ ] **Configuración solo por variables de entorno.** El plan permite también user-secrets, pero eso suma `Microsoft.Extensions.Configuration.UserSecrets`. Con las variables alcanza. `samples/ArcaPdf.Sample/Homologation/HomologationSettings.cs`.
+- [ ] **Contenedor de DI.** ElRoso.ARCA se registra con `AddARCAClient`, así que el sample suma `Microsoft.Extensions.DependencyInjection` para tener un `ServiceProvider`. Los logs van a `NullLogger`.
+- [ ] **`ResolveReceiverFromPadron = false`.** El receptor no tiene CUIT, así que el Padrón no hace falta. Además, así no depende de que el CUIT tenga adherido `ws_sr_constancia_inscripcion`.
+- [ ] **Datos del emisor en el PDF de prueba.** ARCA no devuelve razón social, domicilio, IIBB ni inicio de actividades, así que el PDF usa datos de prueba junto al CUIT real. `HomologationMode.BuildIssuer`.
+- [ ] **Qué sale de la respuesta y qué de la venta.** De la respuesta: letra, punto de venta, número, fecha, CAE y vencimiento (`BillingDocumentBookExpirationDate`), documento y condición IVA del receptor. De la venta enviada: ítems e importes, que ARCA no devuelve. `samples/ArcaPdf.Sample/Homologation/ArcaInvoiceMapper.cs`.
+- [ ] **Receptor sin identificar en el QR (ver Etapa 2).** Esta factura sirve para resolverlo: tipo 99 y número 0, y el QR los informa. Si al escanearlo ARCA muestra bien la factura, informarlos funciona. Para saber si ARCA *prefiere* omitirlos, sigue haciendo falta un QR real de otro emisor.
+- [ ] **Certificados fuera del repo.** `.gitignore` ignora `*.pfx`, `*.p12`, `*.key`, `*.csr` y `*.crt`.
+
+### Pasos de validación (pendientes)
+
+Lo que falta para cerrar la etapa 5. Los pasos 1 a 4 se hacen una sola vez; el certificado de homologación dura unos dos años. Calculá una hora la primera vez.
+
+**Antes de empezar**
+
+- **CUIT y clave fiscal de nivel 3.** ARCA exige nivel 3 para el servicio de certificados de homologación. Si tu clave es de nivel 2, subila en un banco (cajero o home banking, según el banco) o con la app Mi ARCA (validación con DNI y selfie).
+- **OpenSSL.** Viene con Git para Windows: abrí **Git Bash** y corré `openssl version`. Si responde con una versión, ya está.
+- **Una carpeta fuera del repo** para el certificado, por ejemplo `C:\certs\arca-homo\`. La clave privada no se commitea nunca; igual, el `.gitignore` ya ignora esas extensiones.
+
+**Paso 1 — Adherir el servicio de certificados de homologación (en la web de ARCA)**
+
+1. Entrá a [arca.gob.ar](https://www.arca.gob.ar) → "Ingresar con Clave Fiscal", con tu CUIT.
+2. Abrí **"Administrador de Relaciones de Clave Fiscal"**. Si no aparece en "Mis servicios", buscalo con el buscador.
+3. Elegí tu CUIT como contribuyente representado → **"Adherir Servicio"** → **ARCA** (puede figurar como AFIP) → **"Servicios Interactivos"** → **"WSASS - Autogestión Certificados Homologación"** → Confirmar.
+4. Salí y volvé a entrar a ARCA: el servicio nuevo aparece recién después de reingresar.
+
+**Paso 2 — Generar la clave privada y el pedido de certificado (CSR) en tu máquina**
+
+En Git Bash, reemplazando `20123456789` por tu CUIT y `Tu Nombre` por tu nombre o razón social:
+
+```bash
+mkdir -p /c/certs/arca-homo && cd /c/certs/arca-homo
+
+# Clave privada RSA de 2048 bits. Es el secreto: no sale de esta carpeta.
+openssl genrsa -out arcapdf-homo.key 2048
+
+# Pedido de certificado (CSR). CN es un alias libre; serialNumber lleva "CUIT " y tu CUIT, con el espacio.
+openssl req -new -key arcapdf-homo.key \
+  -subj "/C=AR/O=Tu Nombre/CN=arcapdf-homo/serialNumber=CUIT 20123456789" \
+  -out arcapdf-homo.csr
+
+# Mostrá el CSR para copiarlo en el paso siguiente.
+cat arcapdf-homo.csr
+```
+
+Si Git Bash cambia la ruta del `-subj` (pasa a veces en Windows y da un error raro de "subject name"), repetí el comando con `MSYS_NO_PATHCONV=1 ` adelante.
+
+**Paso 3 — Obtener el certificado firmado (en WSASS)**
+
+1. En ARCA abrí **"WSASS - Autogestión Certificados Homologación"**.
+2. Menú **"Nuevo Certificado"**:
+   - **Nombre simbólico del DN:** `arcapdf-homo` (el mismo CN del paso 2).
+   - **Solicitud de certificado en formato PKCS#10:** pegá todo el contenido del `.csr`, incluidas las líneas `-----BEGIN CERTIFICATE REQUEST-----` y `-----END CERTIFICATE REQUEST-----`.
+   - Botón **"Crear DN y obtener certificado"**.
+3. WSASS muestra el certificado en un recuadro, desde `-----BEGIN CERTIFICATE-----` hasta `-----END CERTIFICATE-----`. Copialo entero en un archivo nuevo `C:\certs\arca-homo\arcapdf-homo.crt`.
+
+**Paso 4 — Autorizar al certificado a usar factura electrónica (en WSASS)**
+
+Sin este paso el certificado autentica, pero ARCA rechaza la factura con un error de autorización ("no tiene permisos" o "no autorizado").
+
+1. En WSASS, menú **"Crear autorización a servicio"**.
+2. Completá:
+   - **Nombre simbólico del DN a autorizar:** `arcapdf-homo`.
+   - **CUIT representado:** tu CUIT.
+   - **Servicio al que desea acceder:** **`wsfe - Facturación Electrónica`**.
+3. **"Crear autorización de acceso"**.
+
+**Paso 5 — Juntar clave y certificado en un .pfx**
+
+```bash
+cd /c/certs/arca-homo
+openssl pkcs12 -export -in arcapdf-homo.crt -inkey arcapdf-homo.key -out arcapdf-homo.pfx
+```
+
+Te pide una contraseña de exportación dos veces. Elegí una y guardala: es la de `ARCAPDF_CERT_PASSWORD`. Si OpenSSL dice que la clave no corresponde al certificado, el `.crt` no salió del `.csr` de esa clave: repetí desde el paso 2.
+
+**Paso 6 — Correr el modo homologation**
+
+En PowerShell, desde la raíz del repo:
+
+```powershell
+$env:ARCAPDF_CERT_PATH = "C:\certs\arca-homo\arcapdf-homo.pfx"
+$env:ARCAPDF_CERT_PASSWORD = "la-contraseña-del-paso-5"
+$env:ARCAPDF_CUIT = "20123456789"
+dotnet run --project samples/ArcaPdf.Sample -- homologation
+```
+
+En homologación el punto de venta no hace falta darlo de alta: se usa el 1. Si ARCA lo rechaza, probá con otro número usando `$env:ARCAPDF_POINT_OF_SALE = "2"`.
+
+Si sale bien, la salida tiene esta forma:
+
+```
+Requesting a CAE in homologation for a Factura B of 13,400.00 (CUIT ..., point of sale 1)...
+Approved: B 00001-000000NN, CAE 7..., due dd/mm/aaaa.
+PDF: ...\output\invoice-homologation.pdf
+QR: https://www.arca.gob.ar/fe/qr/?p=...
+The QR payload differs from ElRoso.ARCA's:
+  - moneda: ArcaPdf=PES, ElRoso.ARCA=Pesos
+```
+
+La última línea es esperable (ver el hallazgo de `moneda` arriba). Cualquier otra diferencia en el QR hay que mirarla.
+
+Errores frecuentes:
+
+| Mensaje | Qué significa | Qué hacer |
+| --- | --- | --- |
+| `WSAA authentication failed ... PKCS#7` | No pudo leer o firmar con el `.pfx` | Revisá la ruta y la contraseña; repetí el paso 5 |
+| `WSAA authentication failed` con texto de ARCA sobre el certificado o el DN | El certificado no es de homologación, o el CUIT no coincide | Usá el CUIT del `serialNumber` del paso 2; revisá el paso 3 |
+| Error de autorización, "no autorizado" o "no tiene permisos" | Falta el paso 4 | Creá la autorización a `wsfe` |
+| `El CEE ya posee un TA valido para el acceso al WSN solicitado` | Pediste un ticket hace menos de 10 minutos y ARCA no da otro | Esperá 10 minutos, o borrá la caché de tokens de ElRoso.ARCA en la carpeta temporal del sistema |
+| ARCA rechaza la factura por la condición del emisor | Tu CUIT no figura como Responsable Inscripto | Anotá el mensaje exacto; lo resolvemos en la próxima sesión |
+
+**Paso 7 — Escanear el QR**
+
+1. Abrí `output/invoice-homologation.pdf` y revisá que el número, la fecha, el CAE y el vencimiento coincidan con la línea `Approved` de la consola.
+2. Escaneá el QR con la cámara del celular: tiene que abrir `arca.gob.ar/fe/qr/...` con los datos de la factura (CUIT, tipo 6, punto de venta, número, importe 13.400 y CAE).
+3. Es esperable que ARCA diga que el comprobante no está registrado, o no permita constatarlo: el CAE es de homologación y la constatación consulta producción. Lo que se valida es que el QR abre la página de ARCA y que los datos son los correctos.
+
+**Qué traer a la próxima sesión**
+
+- La salida de la consola, sin la contraseña.
+- Una captura de la página que abre el QR.
+- Si algo falló, el mensaje exacto y en qué paso.
+
+Con eso se marcan los tres ítems de la etapa 5 en PLAN.md, se cierra el ítem de `moneda` (y si corresponde, el issue en ElRoso.ARCA) y el del receptor tipo 99 del QR.
