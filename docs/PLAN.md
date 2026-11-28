@@ -174,8 +174,8 @@ Terminado cuando: los tres PDFs se ven bien al abrirlos, y uno con 60 ítems pag
 
 **Etapa 4 — Leyendas (1 sesión)**
 
-- [ ] `ILegend` y las tres reglas: Transparencia Fiscal, receptor monotributista y "A consumidor final"
-- [ ] Zona de leyendas en el layout (inferior izquierda para Transparencia Fiscal)
+- [x] `ILegend` y las tres reglas: Transparencia Fiscal, receptor monotributista y "A consumidor final"
+- [x] Zona de leyendas en el layout (inferior izquierda para Transparencia Fiscal)
 
 Terminado cuando: cada regla tiene tests de cuándo aplica y cuándo no, y se ve en el PDF que corresponde.
 
@@ -269,10 +269,10 @@ Si se cumple alguna, los próximos pasos son notas de crédito y débito, planti
 ## Pendientes a confirmar
 
 - [x] Nombres y tipos exactos de los campos del JSON del QR: confirmados con el [PDF de especificaciones de ARCA](https://www.afip.gob.ar/fe/qr/documentos/QRespecificaciones.pdf) y [pyqr.py de pyafipws](https://www.github.com/PyAr/pyafipws/blob/main/pyqr.py); ver [docs/QR.md](QR.md).
-- [ ] Que un RI le emite factura **A** (no B) a un monotributista, con la leyenda de la Ley 27.618.
-- [ ] Si el bloque de Transparencia Fiscal aplica también a facturas A, o solo a B.
+- [x] Que un RI le emite factura **A** (no B) a un monotributista, con la leyenda de la Ley 27.618: confirmado en el art. 15, inc. a) de la RG 1415, según el texto de la [RG 5003/2021](https://www.boletinoficial.gob.ar/detalleAviso/primera/245186/20210602) (art. 20).
+- [ ] Si el bloque de Transparencia Fiscal aplica también a facturas A, o solo a B. Lo que dice la RG 5614: el "IVA Contenido" es el del receptor exento, no alcanzado o consumidor final, o sea la B; ver [docs/open-items.md](open-items.md).
 - [ ] Desde qué monto la factura B a consumidor final exige identificar al cliente con DNI.
-- [ ] Texto exacto de cada leyenda, copiado de la norma y no de notas periodísticas.
+- [x] Texto exacto de cada leyenda, copiado de la norma y no de notas periodísticas: RG 5614/2024, RG 5003/2021 y RG 3561/2013; cada clase de `src/ArcaPdf/Legends` cita el inciso.
 
 Vale la pena una consulta corta con un contador para las cuatro últimas antes de publicar.
 

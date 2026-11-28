@@ -38,6 +38,12 @@ public sealed record Invoice
     /// <summary>Total de otros tributos.</summary>
     public decimal OtherTaxesAmount { get; init; }
 
+    /// <summary>
+    /// Otros Impuestos Nacionales Indirectos que inciden en el precio (impuestos internos, for example),
+    /// printed in the Transparencia Fiscal block of a Factura B (RG 5614/2024). Zero when there are none.
+    /// </summary>
+    public decimal OtherNationalIndirectTaxesAmount { get; init; }
+
     public required decimal TotalAmount { get; init; }
 
     /// <summary>CAE as 14 digits.</summary>
