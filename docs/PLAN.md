@@ -118,10 +118,12 @@ ArcaPdf/
 **API pública**
 
 ```csharp
-ValidationResult result = ArcaPdf.Validate(invoice);   // errores y advertencias
-byte[] pdf              = ArcaPdf.Generate(invoice);   // valida y lanza si hay errores
-string qrUrl            = ArcaPdf.BuildQrUrl(invoice); // útil por separado
+ValidationResult result = ArcaInvoice.Validate(invoice);   // errores y advertencias
+byte[] pdf              = ArcaInvoice.Generate(invoice);   // valida y lanza si hay errores
+string qrUrl            = ArcaInvoice.BuildQrUrl(invoice); // útil por separado
 ```
+
+La clase de entrada se llama `ArcaInvoice` y no `ArcaPdf`: si se llamara igual que el namespace `ArcaPdf`, el compilador resolvería `ArcaPdf.Validate` contra el namespace y el código de quien usa la librería no compilaría (CS0234).
 
 **Leyendas como reglas.** Cada leyenda es una clase que implementa `ILegend` con `AppliesTo(Invoice)` y `GetText(Invoice)`, y cita la RG en su comentario XML. Cuando ARCA cambie algo, se agrega o se modifica una clase: ese es el "cumplimiento como código" que diferencia a la librería.
 
@@ -145,10 +147,10 @@ Terminado cuando: el CI está en verde con un test trivial.
 
 **Etapa 1 — Modelo y validación (1 sesión)**
 
-- [ ] Records del modelo (Invoice, Issuer, Recipient, LineItem) y enums con los códigos oficiales
-- [ ] Regla de letra: A solo si el emisor es RI y el receptor es RI o monotributista; B si el emisor es RI y el receptor es consumidor final, exento u otro; C si el emisor es monotributista o exento
-- [ ] Regla de totales: neto + IVA + otros tributos = total (tolerancia de $0,01)
-- [ ] Reglas de campos obligatorios: período de servicio si el concepto incluye servicios, CAE de 14 dígitos, CUIT con dígito verificador válido
+- [x] Records del modelo (Invoice, Issuer, Recipient, LineItem) y enums con los códigos oficiales
+- [x] Regla de letra: A solo si el emisor es RI y el receptor es RI o monotributista; B si el emisor es RI y el receptor es consumidor final, exento u otro; C si el emisor es monotributista o exento
+- [x] Regla de totales: neto + IVA + otros tributos = total (tolerancia de $0,01)
+- [x] Reglas de campos obligatorios: período de servicio si el concepto incluye servicios, CAE de 14 dígitos, CUIT con dígito verificador válido
 
 Terminado cuando: hay un test por regla, con un caso que pasa y uno que falla.
 
@@ -216,19 +218,19 @@ Leé CLAUDE.md y docs/PLAN.md. Creá la solución ArcaPdf según "Diseño técni
 **Etapa 1**
 
 ```text
-Implementá la etapa 1 de docs/PLAN.md: records del modelo en src/ArcaPdf/Model (Invoice, Issuer, Recipient, LineItem) y los enums InvoiceType y VatCondition con los códigos oficiales de ARCA como valor, usando los nombres de la tabla "Convención de nombres". Después ArcaPdf.Validate(invoice), que devuelve un ValidationResult con errores y advertencias, con las reglas de letra, totales y campos obligatorios descritas. Los mensajes de error en inglés. Un test por regla con un caso válido y uno inválido. No agregues reglas que no estén en el plan; si alguna te parece ambigua, dejala como TODO y avisame.
+Implementá la etapa 1 de docs/PLAN.md: records del modelo en src/ArcaPdf/Model (Invoice, Issuer, Recipient, LineItem) y los enums InvoiceType y VatCondition con los códigos oficiales de ARCA como valor, usando los nombres de la tabla "Convención de nombres". Después ArcaInvoice.Validate(invoice), que devuelve un ValidationResult con errores y advertencias, con las reglas de letra, totales y campos obligatorios descritas. Los mensajes de error en inglés. Un test por regla con un caso válido y uno inválido. No agregues reglas que no estén en el plan; si alguna te parece ambigua, dejala como TODO y avisame.
 ```
 
 **Etapa 2**
 
 ```text
-Implementá ArcaPdf.BuildQrUrl(invoice) según la etapa 2 de docs/PLAN.md, en src/ArcaPdf/Qr. Antes de codear, confirmá los nombres y tipos exactos de los campos del JSON del QR de ARCA en una fuente confiable (pyafipws o docs de Afip SDK) y anotalos en docs/QR.md con el link. Los nombres del JSON quedan como los define ARCA aunque estén en español; las propiedades C# que los mapean, en inglés. Agregá un test de referencia con la URL que te paso: [pegá acá la URL del QR de una factura real].
+Implementá ArcaInvoice.BuildQrUrl(invoice) según la etapa 2 de docs/PLAN.md, en src/ArcaPdf/Qr. Antes de codear, confirmá los nombres y tipos exactos de los campos del JSON del QR de ARCA en una fuente confiable (pyafipws o docs de Afip SDK) y anotalos en docs/QR.md con el link. Los nombres del JSON quedan como los define ARCA aunque estén en español; las propiedades C# que los mapean, en inglés. Agregá un test de referencia con la URL que te paso: [pegá acá la URL del QR de una factura real].
 ```
 
 **Etapa 3**
 
 ```text
-Implementá el layout de la etapa 3 de docs/PLAN.md en src/ArcaPdf/Rendering con QuestPDF (LicenseType.Community) y QRCoder, siguiendo la checklist de datos obligatorios. Los textos impresos van en español. ArcaPdf.Generate(invoice) tiene que validar primero y lanzar si hay errores. En el sample, generá output/invoice-a.pdf, invoice-b.pdf, invoice-c.pdf e invoice-long.pdf (60 ítems) con datos ficticios realistas. Layout sobrio en blanco y negro, A4.
+Implementá el layout de la etapa 3 de docs/PLAN.md en src/ArcaPdf/Rendering con QuestPDF (LicenseType.Community) y QRCoder, siguiendo la checklist de datos obligatorios. Los textos impresos van en español. ArcaInvoice.Generate(invoice) tiene que validar primero y lanzar si hay errores. En el sample, generá output/invoice-a.pdf, invoice-b.pdf, invoice-c.pdf e invoice-long.pdf (60 ítems) con datos ficticios realistas. Layout sobrio en blanco y negro, A4.
 ```
 
 **Etapa 4**
