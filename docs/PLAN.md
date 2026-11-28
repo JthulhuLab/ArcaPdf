@@ -164,11 +164,11 @@ Terminado cuando: la URL generada abre la página de ARCA con los datos correcto
 
 **Etapa 3 — Layout del PDF (2 sesiones)**
 
-- [ ] Encabezado partido en dos con el recuadro de la letra al centro
-- [ ] Bloque del receptor, tabla de ítems y totales (con IVA discriminado solo en la A)
-- [ ] Pie con CAE, vencimiento y QR
-- [ ] Multipágina: encabezado repetido y "Página X de Y"
-- [ ] La app de ejemplo genera un PDF de cada letra en una carpeta
+- [x] Encabezado partido en dos con el recuadro de la letra al centro
+- [x] Bloque del receptor, tabla de ítems y totales (con IVA discriminado solo en la A)
+- [x] Pie con CAE, vencimiento y QR
+- [x] Multipágina: encabezado repetido y "Página X de Y"
+- [x] La app de ejemplo genera un PDF de cada letra en una carpeta
 
 Terminado cuando: los tres PDFs se ven bien al abrirlos, y uno con 60 ítems pagina correctamente.
 
