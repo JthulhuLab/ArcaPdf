@@ -108,10 +108,82 @@ public class QrUrlBuilderTests
         Assert.Throws<ArgumentException>(() => ArcaInvoice.BuildQrUrl(invoice));
     }
 
-    [Fact(Skip = "Pending: needs the QR URL of a real invoice (stage 2 of docs/PLAN.md).")]
-    public void RealInvoiceMatchesItsQr()
+    [Fact]
+    public void RealExportInvoiceQrLayoutIsReproduced()
     {
-        // TODO: decode the real URL, build the matching Invoice and compare the decoded JSON.
+        // Same layout as the QR ARCA printed on a real Factura E (export, USD, foreign recipient
+        // without document), with the identifying values replaced by mock data: the CUIT is the one
+        // from ARCA's specification example, and CAE, number, date and amounts are made up.
+        // The real URL was reproduced byte for byte before anonymizing it (docs/QR.md).
+        // Factura E and foreign currency are out of scope for v0.1, so it cannot come from an Invoice.
+        const string expectedUrl =
+            "https://www.arca.gob.ar/fe/qr/?p=eyJ2ZXIiOjEsImZlY2hhIjoiMjAyNi0wNy0xNSIsImN1aXQiOjMwMDAwMDAwMDA3LCJwdG9WdGEiOjEsInRpcG9DbXAiOjE5LCJucm9DbXAiOjcsImltcG9ydGUiOjI1MDAsIm1vbmVkYSI6IkRPTCIsImN0eiI6MTQ1MCwidGlwb0NvZEF1dCI6IkUiLCJjb2RBdXQiOjEyMzQ1Njc4OTAxMjM0fQ==";
+
+        var data = new QrData
+        {
+            Version = 1,
+            IssueDate = new DateOnly(2026, 7, 15),
+            IssuerCuit = 30000000007,
+            PointOfSale = 1,
+            InvoiceType = 19,
+            InvoiceNumber = 7,
+            TotalAmount = 2500m,
+            Currency = "DOL",
+            ExchangeRate = 1450m,
+            AuthorizationType = "E",
+            AuthorizationCode = 12345678901234,
+        };
+
+        Assert.Equal(expectedUrl, QrUrlBuilder.Build(QrUrlBuilder.BaseUrl, data));
+    }
+
+    [Fact]
+    public void RealFacturaBQrMatchesInvoice()
+    {
+        // Same layout as the QR printed on a real Factura B in pesos to a consumidor final identified by DNI,
+        // with the identifying values replaced by mock data. The real URL was compared before anonymizing it
+        // (docs/QR.md): every field matched except "importe", which that issuer writes as a JSON string.
+        const string issuerUrl =
+            "https://www.afip.gob.ar/fe/qr/?p=eyJ2ZXIiOjEsImZlY2hhIjoiMjAyNi0xMS0yMCIsImN1aXQiOjMwMDAwMDAwMDA3LCJwdG9WdGEiOjMsInRpcG9DbXAiOjYsIm5yb0NtcCI6MTIzNDU2NywiaW1wb3J0ZSI6Ijk2ODAwIiwibW9uZWRhIjoiUEVTIiwiY3R6IjoxLCJ0aXBvRG9jUmVjIjo5NiwibnJvRG9jUmVjIjoxMjM0NTY3OCwidGlwb0NvZEF1dCI6IkUiLCJjb2RBdXQiOjc0MTIzNDU2Nzg5MDEyfQ==";
+
+        Invoice valid = TestInvoices.ValidFacturaA();
+        Invoice invoice = valid with
+        {
+            Type = InvoiceType.FacturaB,
+            PointOfSale = 3,
+            Number = 1234567,
+            IssueDate = new DateOnly(2026, 11, 20),
+            Issuer = valid.Issuer with { Cuit = "30000000007" },
+            Recipient = valid.Recipient with
+            {
+                DocumentType = DocumentType.Dni,
+                DocumentNumber = "12345678",
+                VatCondition = VatCondition.ConsumidorFinal,
+            },
+            VatRates = [new VatRate { Percentage = 21m, TaxableAmount = 80000m, VatAmount = 16800m }],
+            NetAmount = 80000m,
+            VatAmount = 16800m,
+            TotalAmount = 96800m,
+            Cae = "74123456789012",
+        };
+        Assert.True(ArcaInvoice.Validate(invoice).IsValid);
+
+        JsonElement expected = JsonDocument.Parse(DecodePayload(issuerUrl)).RootElement;
+        JsonElement actual = ReadPayload(invoice);
+
+        Assert.Equal(
+            expected.EnumerateObject().Select(p => p.Name),
+            actual.EnumerateObject().Select(p => p.Name));
+        foreach (JsonProperty field in expected.EnumerateObject().Where(p => p.Name != "importe"))
+        {
+            Assert.Equal(field.Value.GetRawText(), actual.GetProperty(field.Name).GetRawText());
+        }
+
+        // The specification types "importe" as Decimal, so ArcaPdf writes a number; compare by value.
+        decimal expectedTotal = decimal.Parse(
+            expected.GetProperty("importe").GetString()!, System.Globalization.CultureInfo.InvariantCulture);
+        Assert.Equal(JsonValueKind.Number, actual.GetProperty("importe").ValueKind);
+        Assert.Equal(expectedTotal, actual.GetProperty("importe").GetDecimal());
     }
 
     private static string DecodePayload(string url)

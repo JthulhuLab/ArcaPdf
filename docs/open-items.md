@@ -6,10 +6,6 @@ Las dudas normativas de fondo (las que conviene consultar con un contador) sigue
 
 Cuando un ítem se resuelve, se marca `[x]` y se anota la decisión.
 
-## Bloqueantes
-
-- [ ] **Test de referencia con un QR real** (etapa 2). Hace falta la URL del QR de una factura recibida. El test está en Skip en `tests/ArcaPdf.Tests/Qr/QrUrlBuilderTests.cs` (`RealInvoiceMatchesItsQr`). Mientras tanto, la referencia es el ejemplo del PDF oficial de ARCA (`OfficialExampleMatchesSpecification`).
-
 ## Etapa 1 — Modelo y validación
 
 ### TODOs en el código
@@ -34,7 +30,13 @@ Cuando un ítem se resuelve, se marca `[x]` y se anota la decisión.
 
 Detalle de los campos y de las fuentes en [QR.md](QR.md).
 
-- [ ] **Dominio de la URL.** El PDF de ARCA define `https://www.arca.gob.ar/fe/qr/`, pero su propio ejemplo usa `https://www.afip.gob.ar/fe/qr/`. Las dos redirigen al mismo servicio (probado el 27/11/2026). Se usa la de ARCA. `src/ArcaPdf/Qr/QrUrlBuilder.cs` (`BaseUrl`).
-- [ ] **Receptor sin identificar en el QR.** `tipoDocRec` y `nroDocRec` son "de corresponder". Para un consumidor final sin identificar (tipo 99, número 0), hoy se informan igual. Falta confirmar si se omiten. `src/ArcaPdf/Qr/QrUrlBuilder.cs`.
+- [x] **Dominio de la URL.** El PDF de ARCA define `https://www.arca.gob.ar/fe/qr/`, pero su propio ejemplo usa `https://www.afip.gob.ar/fe/qr/`. Las dos redirigen al mismo servicio (probado el 27/11/2026). **Decisión:** `arca.gob.ar`, que es lo que ARCA imprime en una factura real de julio de 2026 (28/11/2026). `src/ArcaPdf/Qr/QrUrlBuilder.cs` (`BaseUrl`).
+- [x] **Test de referencia con un QR real** (etapa 2). **Hecho** con el QR de una Factura E real (28/11/2026), que se reproduce byte a byte desde `QrData`. En el repo queda anonimizado, con la misma estructura y datos ficticios (`RealExportInvoiceQrLayoutIsReproduced`). No se pudo armar desde un `Invoice` porque la E y los dólares quedan fuera de la v0.1.
+- [x] **QR real de una A, B o C armado desde un `Invoice`.** **Hecho** con una Factura B real a consumidor final con DNI (28/11/2026). Todos los campos coinciden salvo `importe`, que ese emisor escribe como string (ver el ítem siguiente). En el repo queda anonimizado (`RealFacturaBQrMatchesInvoice`).
+- [x] **`importe` como número o string.** La Factura B real lo trae como string (`"96800"`). **Decisión:** se mantiene el número, que es lo que pide la especificación (Decimal) y lo que imprime ARCA. Revisar solo si en la etapa 5 el escaneo muestra algún problema. `src/ArcaPdf/Qr/QrJsonConverters.cs`.
+- [ ] **Receptor sin identificar (tipo 99) en el QR.** `tipoDocRec` y `nroDocRec` son "de corresponder". Los QR reales muestran que se omiten cuando no corresponden (Factura E a un cliente del exterior) y que se informan cuando el receptor tiene DNI (Factura B). Falta el caso del consumidor final sin identificar: documento tipo 99 ("Doc. (Otro)"), número 0.
+  - **Hoy:** se informan (`"tipoDocRec":99,"nroDocRec":0`).
+  - **Qué hace falta:** el QR de una Factura B a consumidor final en la que no se haya dado DNI, por ejemplo el ticket de un comercio o de una compra chica. Se decodifica y se mira si trae esos dos campos.
+  - **Si los omite:** cambiar `FromInvoice` para que deje `RecipientDocumentType` y `RecipientDocumentNumber` en `null` cuando el tipo es 99 (`QrData` ya los omite si son `null`), y ajustar el test `UnidentifiedRecipientIsStillReported`. `src/ArcaPdf/Qr/QrUrlBuilder.cs`.
 - [ ] **Redondeo del importe.** Se redondea a 2 decimales (lo máximo que admite el campo) con redondeo comercial y se escribe sin ceros de más (`1210.5`). `src/ArcaPdf/Qr/QrUrlBuilder.cs`.
 - [ ] **`BuildQrUrl` no valida.** No corre `Validate`; solo lanza `ArgumentException` si el CUIT, el documento del receptor o el CAE no son dígitos. `Generate` sí valida, según el plan. `src/ArcaPdf/ArcaInvoice.cs`.

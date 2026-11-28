@@ -13,7 +13,7 @@ Especificación de los datos que codifica el QR de las facturas electrónicas, e
 {URL}?p={DATOS_CMPBASE64}
 ```
 
-- `{URL}`: el PDF la define como `https://www.arca.gob.ar/fe/qr/`, aunque su propio ejemplo usa `https://www.afip.gob.ar/fe/qr/`. Las dos redirigen (302) a `https://serviciosweb.afip.gob.ar/genericos/comprobantes/cae.aspx?p=...` con el mismo parámetro. ArcaPdf usa la de ARCA, la que el texto define.
+- `{URL}`: el PDF la define como `https://www.arca.gob.ar/fe/qr/`, aunque su propio ejemplo usa `https://www.afip.gob.ar/fe/qr/`. Las dos redirigen (302) a `https://serviciosweb.afip.gob.ar/genericos/comprobantes/cae.aspx?p=...` con el mismo parámetro. ArcaPdf usa la de ARCA: es la que define el texto y la que ARCA imprime hoy en sus propias facturas. En la calle se ven las dos: la Factura B real de más abajo, emitida con el sistema propio de una empresa, usa `afip.gob.ar` (ver "QR de facturas reales").
 - `{DATOS_CMPBASE64}`: el JSON del comprobante codificado en Base64 estándar (no la variante URL-safe), con relleno `=`. Ni el PDF ni pyafipws lo escapan para la URL, y ArcaPdf tampoco.
 
 ## Campos del JSON (versión 1)
@@ -50,11 +50,33 @@ Tomado del PDF; es el test `QrUrlBuilderTests.OfficialExampleMatchesSpecificatio
 https://www.afip.gob.ar/fe/qr/?p=eyJ2ZXIiOjEsImZlY2hhIjoiMjAyMC0xMC0xMyIsImN1aXQiOjMwMDAwMDAwMDA3LCJwdG9WdGEiOjEwLCJ0aXBvQ21wIjoxLCJucm9DbXAiOjk0LCJpbXBvcnRlIjoxMjEwMCwibW9uZWRhIjoiRE9MIiwiY3R6Ijo2NSwidGlwb0RvY1JlYyI6ODAsIm5yb0RvY1JlYyI6MjAwMDAwMDAwMDEsInRpcG9Db2RBdXQiOiJFIiwiY29kQXV0Ijo3MDQxNzA1NDM2NzQ3Nn0=
 ```
 
+## QR de facturas reales
+
+Como el repo es público, los tests usan la misma estructura que cada QR real, pero con datos ficticios: el CUIT del ejemplo de la especificación y documento, CAE, número, fecha y montos inventados. La comparación con la URL real se hizo antes de anonimizar.
+
+### Factura E (exportación)
+
+QR impreso por ARCA en una Factura E real, de julio de 2026. El 28/11/2026 se verificó que `QrUrlBuilder` reproduce esa URL byte a byte. Test: `QrUrlBuilderTests.RealExportInvoiceQrLayoutIsReproduced`. Confirma:
+
+- La URL base es `https://www.arca.gob.ar/fe/qr/`.
+- El JSON va compacto, en el orden de la tabla, con importes enteros sin decimales (`"importe":2500`, `"ctz":1450` en el test).
+- Con un receptor del exterior sin documento, `tipoDocRec` y `nroDocRec` no aparecen.
+
+Como la Factura E y la moneda extranjera quedan fuera de la v0.1, el test arma el QR desde `QrData` y no desde un `Invoice`.
+
+### Factura B a consumidor final
+
+QR de una Factura B real en pesos, de diciembre de 2026, emitida por una empresa con su propio sistema a un consumidor final identificado con DNI. El 28/11/2026 se armó el `Invoice` equivalente y `ArcaInvoice.BuildQrUrl` dio el mismo JSON: los mismos campos, en el mismo orden y con los mismos valores, salvo una diferencia:
+
+- **`importe` como string.** Ese emisor escribe `"importe":"96800"`, entre comillas. La especificación lo tipa como Decimal, y tanto su ejemplo como el QR de la Factura E impreso por ARCA lo escriben como número, así que ArcaPdf mantiene el número. El servicio de ARCA acepta las dos formas.
+
+Test: `QrUrlBuilderTests.RealFacturaBQrMatchesInvoice`. Arma el `Invoice`, compara campo por campo y el importe por valor. Además confirma `tipoDocRec` 96 (DNI), con el número sin ceros a la izquierda.
+
 ## Decisiones de formato
 
 - **JSON compacto, en el orden de la tabla.** Así sale el ejemplo oficial. pyafipws usa `json.dumps`, que agrega espacios y escribe `12100.0`; ARCA lo decodifica igual, porque lee JSON y no compara bytes.
 - **Importes sin ceros de más:** `12100`, `1210.5`. El importe se redondea a 2 decimales (lo máximo que admite el campo) con redondeo comercial.
-- **Receptor sin identificar:** cuando el documento es tipo 99 ("Doc. (Otro)"), igual se informan `tipoDocRec` y `nroDocRec`. Ver pendiente abajo.
+- **Campos "de corresponder":** cuando no corresponden, ARCA los **omite** del JSON; no los manda en `null` ni en 0 (ver "QR de facturas reales"). `QrData` los omite cuando son `null`, pero `ArcaInvoice.BuildQrUrl` siempre los informa, porque el modelo siempre tiene un documento del receptor. Para el consumidor final sin identificar (tipo 99) se informan igual; ver [open-items.md](open-items.md).
 
 ## Pendientes
 

@@ -38,11 +38,15 @@ internal sealed record QrData
     [JsonConverter(typeof(QrDecimalConverter))]
     public required decimal ExchangeRate { get; init; }
 
+    /// <summary>"De corresponder": when null, ARCA omits the field, as in real export invoices.</summary>
     [JsonPropertyName("tipoDocRec")]
-    public required int RecipientDocumentType { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int? RecipientDocumentType { get; init; }
 
+    /// <summary>"De corresponder": omitted together with <see cref="RecipientDocumentType"/>.</summary>
     [JsonPropertyName("nroDocRec")]
-    public required long RecipientDocumentNumber { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public long? RecipientDocumentNumber { get; init; }
 
     [JsonPropertyName("tipoCodAut")]
     public required string AuthorizationType { get; init; }

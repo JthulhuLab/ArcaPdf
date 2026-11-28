@@ -158,7 +158,7 @@ Terminado cuando: hay un test por regla, con un caso que pasa y uno que falla.
 
 - [x] Confirmar los nombres exactos de los campos del JSON (ver [docs/QR.md](QR.md))
 - [x] `BuildQrUrl`: serializar, codificar en base64 y armar la URL
-- [ ] Test de referencia: tomar un QR real (de una factura que hayas recibido) y verificar que el armado da la misma URL (pendiente, ver [docs/open-items.md](open-items.md))
+- [x] Test de referencia: tomar un QR real (de una factura que hayas recibido) y verificar que el armado da la misma URL (hecho con una Factura B real desde `Invoice` y una Factura E desde `QrData`, anonimizadas; ver [docs/QR.md](QR.md))
 
 Terminado cuando: la URL generada abre la página de ARCA con los datos correctos.
 
