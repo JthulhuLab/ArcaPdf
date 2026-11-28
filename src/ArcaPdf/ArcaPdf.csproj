@@ -4,4 +4,8 @@
     <RootNamespace>ArcaPdf</RootNamespace>
   </PropertyGroup>
 
+  <ItemGroup>
+    <InternalsVisibleTo Include="ArcaPdf.Tests" />
+  </ItemGroup>
+
 </Project>
