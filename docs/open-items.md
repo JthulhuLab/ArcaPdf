@@ -40,3 +40,16 @@ Detalle de los campos y de las fuentes en [QR.md](QR.md).
   - **Si los omite:** cambiar `FromInvoice` para que deje `RecipientDocumentType` y `RecipientDocumentNumber` en `null` cuando el tipo es 99 (`QrData` ya los omite si son `null`), y ajustar el test `UnidentifiedRecipientIsStillReported`. `src/ArcaPdf/Qr/QrUrlBuilder.cs`.
 - [ ] **Redondeo del importe.** Se redondea a 2 decimales (lo máximo que admite el campo) con redondeo comercial y se escribe sin ceros de más (`1210.5`). `src/ArcaPdf/Qr/QrUrlBuilder.cs`.
 - [ ] **`BuildQrUrl` no valida.** No corre `Validate`; solo lanza `ArgumentException` si el CUIT, el documento del receptor o el CAE no son dígitos. `Generate` sí valida, según el plan. `src/ArcaPdf/ArcaInvoice.cs`.
+
+## Etapa 3 — Layout del PDF
+
+- [ ] **Solo se genera el "ORIGINAL".** RG 1415 pide "ORIGINAL" / "DUPLICADO" en el encabezado, pero `Generate` devuelve una sola copia. Si hace falta el duplicado, la opción más simple es repetir las páginas con la otra leyenda en el mismo PDF, como hace ARCA. `src/ArcaPdf/Rendering/InvoiceDocument.cs` (`CopyLabel`).
+- [ ] **Qué se repite en cada página.** El encabezado, el período facturado, el receptor y el pie con CAE y QR van en todas las páginas; los totales, solo después del último ítem. Es lo que hace el PDF de "Comprobantes en línea" de ARCA. `src/ArcaPdf/Rendering/InvoiceDocument.cs`.
+- [ ] **Totales de la B y la C.** Muestran "Subtotal" (neto + IVA), "Importe Otros Tributos" y "Importe Total"; en la B el IVA queda incluido en los precios. El detalle del IVA contenido de la B lo agrega la etapa 4 (Transparencia Fiscal). `src/ArcaPdf/Rendering/InvoiceDocument.cs` (`ComposeTotals`).
+- [ ] **"Importe Otros Tributos" se muestra siempre**, aunque sea $ 0,00, igual que en las facturas de ARCA. `src/ArcaPdf/Rendering/InvoiceDocument.cs`.
+- [ ] **Receptor sin identificar.** Se imprime tal cual llega: "Doc. (Otro): 0". Falta decidir si se oculta el documento cuando es tipo 99 con número 0. `src/ArcaPdf/Rendering/InvoiceDocument.cs` (`ComposeRecipient`).
+- [ ] **Tamaño del QR.** 85 pt (unos 3 cm) con corrección de errores M, en SVG para que no pierda nitidez al imprimir. No encontré un tamaño mínimo en la RG 4892; verificarlo en la etapa 5 escaneándolo con el celular. Los QR de los cuatro PDFs del sample se decodificaron bien con OpenCV. `src/ArcaPdf/Rendering/QrImage.cs` e `InvoiceDocument.cs` (`QrSize`).
+- [ ] **Licencia de QuestPDF.** La librería pone `LicenseType.Community` solo si la aplicación no eligió una antes (`Settings.License ??= ...`), para no pisar la licencia de quien la usa. `src/ArcaPdf/Rendering/InvoiceRenderer.cs`.
+- [ ] **Fuente.** Lato, que viene con QuestPDF, para que el PDF salga igual en Windows, Linux y contenedores sin fuentes instaladas. `src/ArcaPdf/Rendering/InvoiceDocument.cs`.
+- [ ] **Excepción de `Generate`.** Lanza `InvoiceValidationException`, con el `ValidationResult` completo en `Result` y los errores en el mensaje. Las advertencias no bloquean. `src/ArcaPdf/Validation/InvoiceValidationException.cs`.
+- [ ] **Columnas de la tabla de ítems.** Cantidad, descripción, precio unitario y subtotal, que es lo que pide la checklist. No hay código de producto, unidad de medida ni bonificación porque el modelo no los tiene.
