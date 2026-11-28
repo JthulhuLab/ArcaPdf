@@ -1,3 +1,4 @@
+using ArcaPdf.Legends;
 using ArcaPdf.Model;
 using QuestPDF.Fluent;
 using QuestPDF.Helpers;
@@ -139,6 +140,11 @@ internal sealed class InvoiceDocument(Invoice invoice, string qrUrl) : IDocument
                 row.RelativeItem(1.4f).Element(c => Field(c, "Domicilio:", recipient.Address));
             });
             column.Item().Element(c => Field(c, "Condición de venta:", invoice.PaymentTerms));
+
+            foreach (string legend in LegendRegistry.For(invoice, LegendPlacement.Recipient))
+            {
+                column.Item().PaddingTop(2).Text(legend).Bold();
+            }
         });
     }
 
@@ -147,7 +153,41 @@ internal sealed class InvoiceDocument(Invoice invoice, string qrUrl) : IDocument
         container.Column(column =>
         {
             column.Item().Element(ComposeItems);
-            column.Item().PaddingTop(10).AlignRight().Width(260).ShowEntire().Element(ComposeTotals);
+
+            // The bottom-left legends (Transparencia Fiscal, RG 5614) sit next to the totals, after the last item.
+            column.Item().PaddingTop(10).ShowEntire().Row(row =>
+            {
+                row.RelativeItem().PaddingRight(12).AlignBottom().Column(legends =>
+                {
+                    legends.Spacing(6);
+                    foreach (string legend in LegendRegistry.For(invoice, LegendPlacement.BottomLeft))
+                    {
+                        legends.Item().Element(c => LegendBlock(c, legend));
+                    }
+                });
+                row.ConstantItem(260).Element(ComposeTotals);
+            });
+
+            foreach (string legend in LegendRegistry.For(invoice, LegendPlacement.Body))
+            {
+                column.Item().PaddingTop(8).ShowEntire().Border(BorderWidth).Padding(6).Text(legend).Italic();
+            }
+        });
+    }
+
+    // The first line is the title of the block; the rest are "label: value" lines.
+    private static void LegendBlock(IContainer container, string legend)
+    {
+        string[] lines = legend.Split('\n');
+
+        container.Border(BorderWidth).Padding(6).Column(column =>
+        {
+            column.Spacing(2);
+            column.Item().Text(lines[0]).Bold();
+            foreach (string line in lines.Skip(1))
+            {
+                column.Item().Text(line);
+            }
         });
     }
 

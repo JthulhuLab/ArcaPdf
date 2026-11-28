@@ -155,7 +155,10 @@ internal static class SampleInvoices
         };
     }
 
-    /// <summary>Factura A with 60 items, to check that it paginates and repeats the header.</summary>
+    /// <summary>
+    /// Factura A with 60 items to a monotributista, to check that it paginates, repeats the header and carries the
+    /// Ley 27.618 legend.
+    /// </summary>
     public static Invoice LongFacturaA()
     {
         (string Name, decimal Price)[] products =
@@ -188,11 +191,11 @@ internal static class SampleInvoices
                 Number = 1_483,
                 Recipient = new Recipient
                 {
-                    Name = "Constructora Los Álamos SA",
+                    Name = "Ricardo Sosa",
                     DocumentType = DocumentType.Cuit,
-                    DocumentNumber = "30705123973",
+                    DocumentNumber = "20389012344",
                     Address = "Ruta Provincial 82 km 4, Luján de Cuyo, Mendoza",
-                    VatCondition = VatCondition.ResponsableInscripto,
+                    VatCondition = VatCondition.Monotributo,
                 },
                 Items = items,
                 Cae = "76451238904598",
