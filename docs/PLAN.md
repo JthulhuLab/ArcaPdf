@@ -137,9 +137,9 @@ Siete etapas cortas, en orden. Cada una deja algo que funciona y se puede commit
 
 **Etapa 0 — Setup (1 a 2 horas)**
 
-- [ ] Repo público en GitHub con licencia MIT, `.gitignore` de .NET y README esqueleto
-- [ ] Solución con los tres proyectos (src, tests, samples) multitarget `net8.0;net10.0`
-- [ ] GitHub Actions que compila y corre los tests en cada push
+- [x] Repo público en GitHub con licencia MIT, `.gitignore` de .NET y README esqueleto
+- [x] Solución con los tres proyectos (src, tests, samples) multitarget `net8.0;net10.0`
+- [x] GitHub Actions que compila y corre los tests en cada push
 
 Terminado cuando: el CI está en verde con un test trivial.
 
