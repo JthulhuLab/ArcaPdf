@@ -1,6 +1,6 @@
 # ArcaPdf
 
-[![CI](https://github.com/OWNER/ArcaPdf/actions/workflows/ci.yml/badge.svg)](https://github.com/OWNER/ArcaPdf/actions/workflows/ci.yml)
+[![CI](https://github.com/JthulhuLab/ArcaPdf/actions/workflows/ci.yml/badge.svg)](https://github.com/JthulhuLab/ArcaPdf/actions/workflows/ci.yml)
 
 A .NET library that generates the legal PDF for electronic invoices already approved by
 ARCA (Argentina's tax authority, formerly AFIP), including the QR code and the mandatory legends.
