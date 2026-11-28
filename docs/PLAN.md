@@ -66,7 +66,7 @@ La base es el [Anexo II de la RG 1415/2003](https://www.afip.gob.ar/fe/emision-a
 | Leyenda de crédito fiscal computable solo para el régimen de la Ley 27.618 | Cuerpo o pie | A emitida a monotributista | [Consejo Salta](https://www.consejosalta.org.ar/wp-content/uploads/Facturacion.-IVA.-Discriminacion.pdf) |
 | "A CONSUMIDOR FINAL" | Receptor | B a consumidor final | [Contablix](https://contablix.ar/blog/factura-b-argentina) |
 
-**El QR por dentro.** Es una URL de ARCA (`https://www.afip.gob.ar/fe/qr/?p=`) seguida de un JSON en base64 con: versión, fecha, CUIT del emisor, punto de venta, tipo, número, importe, moneda, cotización, tipo y número de documento del receptor, tipo de código de autorización (`E` = CAE) y el CAE. La página oficial de especificaciones no cargó, así que los nombres exactos de los campos se confirman en la etapa 2 (ver Pendientes).
+**El QR por dentro.** Es una URL de ARCA (`https://www.afip.gob.ar/fe/qr/?p=`) seguida de un JSON en base64 con: versión, fecha, CUIT del emisor, punto de venta, tipo, número, importe, moneda, cotización, tipo y número de documento del receptor, tipo de código de autorización (`E` = CAE) y el CAE. Los nombres y tipos exactos, confirmados con la especificación oficial de ARCA, están en [docs/QR.md](QR.md).
 
 ## Diseño técnico
 
@@ -156,9 +156,9 @@ Terminado cuando: hay un test por regla, con un caso que pasa y uno que falla.
 
 **Etapa 2 — QR (1 sesión)**
 
-- [ ] Confirmar los nombres exactos de los campos del JSON (ver Pendientes)
-- [ ] `BuildQrUrl`: serializar, codificar en base64 y armar la URL
-- [ ] Test de referencia: tomar un QR real (de una factura que hayas recibido) y verificar que el armado da la misma URL
+- [x] Confirmar los nombres exactos de los campos del JSON (ver [docs/QR.md](QR.md))
+- [x] `BuildQrUrl`: serializar, codificar en base64 y armar la URL
+- [ ] Test de referencia: tomar un QR real (de una factura que hayas recibido) y verificar que el armado da la misma URL (pendiente, ver [docs/open-items.md](open-items.md))
 
 Terminado cuando: la URL generada abre la página de ARCA con los datos correctos.
 
@@ -268,13 +268,15 @@ Si se cumple alguna, los próximos pasos son notas de crédito y débito, planti
 
 ## Pendientes a confirmar
 
-- [ ] Nombres y tipos exactos de los campos del JSON del QR: la [página de especificaciones de ARCA](https://www.afip.gob.ar/fe/qr/) no cargó durante la investigación. Fuente alternativa: [pyqr.py de pyafipws](https://www.github.com/PyAr/pyafipws/blob/main/pyqr.py).
+- [x] Nombres y tipos exactos de los campos del JSON del QR: confirmados con el [PDF de especificaciones de ARCA](https://www.afip.gob.ar/fe/qr/documentos/QRespecificaciones.pdf) y [pyqr.py de pyafipws](https://www.github.com/PyAr/pyafipws/blob/main/pyqr.py); ver [docs/QR.md](QR.md).
 - [ ] Que un RI le emite factura **A** (no B) a un monotributista, con la leyenda de la Ley 27.618.
 - [ ] Si el bloque de Transparencia Fiscal aplica también a facturas A, o solo a B.
 - [ ] Desde qué monto la factura B a consumidor final exige identificar al cliente con DNI.
 - [ ] Texto exacto de cada leyenda, copiado de la norma y no de notas periodísticas.
 
 Vale la pena una consulta corta con un contador para las cuatro últimas antes de publicar.
+
+Las dudas y decisiones que van surgiendo al implementar cada etapa se anotan en [docs/open-items.md](open-items.md).
 
 ## Fuentes
 
