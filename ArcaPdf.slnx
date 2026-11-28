@@ -1,0 +1,11 @@
+<Solution>
+  <Folder Name="/samples/">
+    <Project Path="samples/ArcaPdf.Sample/ArcaPdf.Sample.csproj" />
+  </Folder>
+  <Folder Name="/src/">
+    <Project Path="src/ArcaPdf/ArcaPdf.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/ArcaPdf.Tests/ArcaPdf.Tests.csproj" />
+  </Folder>
+</Solution>
